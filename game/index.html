@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WordForge Sprint — a 2-minute word game</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg1:#1b1040; --bg2:#3b1470; --bg3:#0d2b52;
+    --card:rgba(255,255,255,.08); --card2:rgba(255,255,255,.13);
+    --ink:#f5f1ff; --dim:#b9aede; --gold:#ffd34d; --mint:#4be1a0; --rose:#ff6b8a;
+    --tile:#fff7e0; --tile-ink:#3a2b00;
+  }
+  html,body{height:100%;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); min-height:100%;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+    background-attachment:fixed; display:flex; justify-content:center; padding:18px 12px 40px;
+  }
+  .wrap{width:100%; max-width:680px;}
+  header{text-align:center; margin-bottom:10px;}
+  h1{font-size:clamp(28px,6vw,42px); letter-spacing:1px; font-weight:900;}
+  h1 .flame{color:var(--gold);}
+  .tag{color:var(--dim); font-size:14px; margin-top:2px;}
+  .hud{display:flex; gap:8px; margin:14px 0 10px; flex-wrap:wrap;}
+  .stat{flex:1; min-width:100px; background:var(--card); border:1px solid rgba(255,255,255,.14);
+    border-radius:14px; padding:8px 10px; text-align:center;}
+  .stat .k{font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:var(--dim);}
+  .stat .v{font-size:24px; font-weight:800; line-height:1.15;}
+  #timeBarWrap{height:10px; background:rgba(255,255,255,.12); border-radius:99px; overflow:hidden; margin-bottom:14px;}
+  #timeBar{height:100%; width:100%; background:linear-gradient(90deg,var(--mint),var(--gold)); transition:width .25s linear;}
+  #timeBar.low{background:linear-gradient(90deg,var(--rose),#ff9d5c);}
+  .panel{background:var(--card); border:1px solid rgba(255,255,255,.14); border-radius:20px; padding:16px;}
+  #current{min-height:56px; display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap; margin-bottom:6px;}
+  #current .ph{color:var(--dim); font-size:15px;}
+  .mini{display:inline-flex; align-items:center; justify-content:center; width:38px; height:44px;
+    background:var(--tile); color:var(--tile-ink); font-weight:900; font-size:22px; border-radius:9px;
+    box-shadow:0 3px 0 #d9b84a; animation:pop .15s ease;}
+  @keyframes pop{from{transform:scale(.6);} to{transform:scale(1);}}
+  #msg{min-height:24px; text-align:center; font-size:15px; font-weight:600; margin-bottom:10px;}
+  #msg.good{color:var(--mint);} #msg.bad{color:var(--rose);} #msg.info{color:var(--gold);}
+  .shake{animation:shake .3s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+  #rack{display:flex; justify-content:center; gap:7px; flex-wrap:wrap; margin:8px 0 14px;}
+  .tile{width:52px; height:60px; border:none; cursor:pointer; background:var(--tile); color:var(--tile-ink);
+    font-size:27px; font-weight:900; border-radius:12px; box-shadow:0 4px 0 #d9b84a; position:relative;
+    transition:transform .08s ease, opacity .15s ease; font-family:inherit;}
+  .tile:hover{transform:translateY(-3px);}
+  .tile.used{opacity:.25; pointer-events:none; transform:scale(.92);}
+  .tile small{position:absolute; right:5px; bottom:3px; font-size:10px; font-weight:700; color:#8a6d1a;}
+  .btns{display:flex; gap:8px; flex-wrap:wrap; justify-content:center;}
+  button.act{border:none; cursor:pointer; font-family:inherit; font-weight:800; font-size:15px;
+    padding:11px 18px; border-radius:99px; color:#241a00; background:var(--gold); box-shadow:0 3px 0 #c49a1e; transition:transform .08s;}
+  button.act:hover{transform:translateY(-2px);}
+  button.act:active{transform:translateY(1px);}
+  button.ghost{background:var(--card2); color:var(--ink); box-shadow:0 3px 0 rgba(0,0,0,.35);}
+  button:disabled{opacity:.45; cursor:not-allowed; transform:none;}
+  #combo{text-align:center; font-weight:800; color:var(--gold); min-height:22px; margin-top:10px; font-size:15px;}
+  .foundHead{display:flex; justify-content:space-between; align-items:baseline; margin:18px 2px 8px;}
+  .foundHead h2{font-size:16px; letter-spacing:.5px;}
+  .foundHead span{color:var(--dim); font-size:13px;}
+  #found{display:flex; flex-wrap:wrap; gap:6px; min-height:34px;}
+  .chip{background:rgba(75,225,160,.16); border:1px solid rgba(75,225,160,.45); color:#c9ffe6;
+    padding:4px 10px; border-radius:99px; font-size:14px; font-weight:700; animation:pop .2s ease;}
+  .chip b{color:var(--gold); margin-left:4px;}
+  .howto{margin-top:16px; color:var(--dim); font-size:13.5px; line-height:1.55; text-align:center;}
+  .howto b{color:var(--ink);}
+  #over{display:none; text-align:center; padding:10px 4px 4px;}
+  #over .big{font-size:30px; font-weight:900; margin-bottom:4px;}
+  #over .score{font-size:52px; font-weight:900; color:var(--gold); line-height:1.1;}
+  #over .rate{font-size:17px; margin:6px 0 12px; color:var(--mint); font-weight:700;}
+  #missed{color:var(--dim); font-size:13.5px; line-height:1.7; margin:10px 0 16px; word-break:break-word;}
+  #missed b{color:var(--ink);}
+  .kbdHint{font-size:12px; color:var(--dim); text-align:center; margin-top:10px;}
+  kbd{background:rgba(255,255,255,.15); border-radius:5px; padding:1px 6px; font-family:inherit; font-size:11.5px;}
+  @media (max-width:480px){ .tile{width:44px; height:52px; font-size:23px;} .mini{width:32px; height:38px; font-size:19px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Word<span class="flame">Forge</span> Sprint 🔥</h1>
+    <div class="tag">7 letters. 120 seconds. How many real words can you forge?</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="k">Score</div><div class="v" id="score">0</div></div>
+    <div class="stat"><div class="k">Time</div><div class="v" id="clock">2:00</div></div>
+    <div class="stat"><div class="k">Found</div><div class="v"><span id="foundN">0</span><span style="color:var(--dim);font-size:16px"> / </span><span id="totalN" style="color:var(--dim);font-size:16px">0</span></div></div>
+  </div>
+  <div id="timeBarWrap"><div id="timeBar"></div></div>
+
+  <div class="panel" id="playPanel">
+    <div id="current"><span class="ph">Tap tiles or type… build a word of 3+ letters</span></div>
+    <div id="msg"></div>
+    <div id="rack"></div>
+    <div class="btns">
+      <button class="act" id="submitBtn">✔ Submit</button>
+      <button class="act ghost" id="clearBtn">⌫ Clear</button>
+      <button class="act ghost" id="shuffleBtn">🔀 Shuffle</button>
+      <button class="act ghost" id="hintBtn">💡 Hint (3)</button>
+      <button class="act ghost" id="newBtn">↻ New game</button>
+    </div>
+    <div id="combo"></div>
+    <div class="foundHead"><h2>Forged words</h2><span id="streakNote"></span></div>
+    <div id="found"></div>
+    <div class="howto">
+      <b>Scoring:</b> 3 letters = 10 pts, then +10 per extra letter (a 7-letter word = 50!).
+      Consecutive hits build a <b>combo</b>: every 3 in a row doubles the next word.
+      A miss breaks the combo. Hints reveal the opening letters of a word you haven't found.
+    </div>
+    <div class="kbdHint"><kbd>Type</kbd> letters &nbsp;<kbd>Enter</kbd> submit &nbsp;<kbd>Backspace</kbd> delete &nbsp;<kbd>Space</kbd> shuffle</div>
+  </div>
+
+  <div class="panel" id="over">
+    <div class="big">⏰ Time's up!</div>
+    <div class="score" id="finalScore">0</div>
+    <div class="rate" id="finalRate"></div>
+    <div id="finalWords"></div>
+    <div id="missed"></div>
+    <button class="act" id="againBtn">▶ Play again</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ Embedded dictionary: real English words only ============ */
+const WORDS = ("ale,ant,are,art,ate,ear,eat,era,let,net,rat,tea,ten,tar,lean,rent,late,rate,tale,tear," +
+"earn,near,real,rest,sale,salt,seal,seat,sent,star,tree,last,lane,lear,nest,arts,ears,east,eats,else," +
+"lens,less,lets,line,lion,list,lane,rent,ants,ante,elan,lent,slat,slate,learn,alert,later,alter,least," +
+"steal,tales,tears,rates,stare,stern,antler,rental,antlers,rentals,learns,relates,alerts,alters,slater," +
+"air,ran,sit,tin,sin,its,rain,star,tsar,stir,sari,anti,arts,airs,arise,arisen,inert,insert,inter,irate," +
+"irate,raise,rinse,risen,risen,saint,satin,siren,stain,stair,stein,train,tries,retina,retinas,retains," +
+"stainer,stainer,staring,earns,near,gear,rage,real,angle,angel,align,glean,grain,glean,learn,alien,aline," +
+"align,aligner,engrail,learning,regain,relating,general,genial,genial,lag,leg,gin,age,rag,ear,era,lag," +
+"deal,dear,read,lead,dare,dean,earn,idea,side,ride,sand,sard,darn,dens,dine,diner,dines,drain,drains," +
+"raised,sandier,arisen,denials,randies,sedan,sedans,diaper,paired,aspire,pirate,pirates,parole," +
+"opera,ropes,poster,proteas,aprons,reason,season,senior,sonar,arose,poser,posers,repost,reports,strap," +
+"traps,parts,sport,sports,import,airport,airports,pastor,pastors,seaport,prostate,ail,aim,mail,main," +
+"nail,sail,slim,slam,slime,smile,alien,aliens,saline,salines,menial,animal,animals,lanes,leans,melons," +
+"lemons,lemons,signal,signals,aligns,enlist,silent,listen,listens,enlists,silence,silents,tinsel,tiles," +
+"slide,siled,dials,ladies,ladies,sadlier,sardine,sardines,deadline,deadlines,rail,raid,lair,liar,liars," +
+"rides,sider,disraeli,sea,see,seed,seeds,deer,deers,reed,reeds,read,reads,dear,dears,dare,dares,red," +
+"rid,ride,side,sides,desire,desires,reside,resides,sirens,redials,dialers,sailer,sailers,realise,realised," +
+"gain,gains,grain,grains,range,ranges,angers,singer,singers,gear,gears,rage,rages,sage,sages,near,nears," +
+"earns,engine,engines,regains,earing,earings,sneak,snake,snakes,sank,sake,sean,scan,scans,cans,case,cases," +
+"acre,acres,care,cares,race,races,scare,scares,car,cars,arc,arcs,scar,scars,canes,caner,caners,cranes,crane," +
+"ocean,oceans,canoe,canoes,acorn,acorns,cornea,corneas,corner,corners,canopy,canopies,censor,censors," +
+"cat,cats,act,acts,cast,casts,coat,coats,cost,costs,cots,scat,scats,taco,tacos,coast,coasts,stoic,stoics," +
+"dog,dogs,god,gods,gold,golds,good,goods,goad,goads,load,loads,goal,goals,goat,goats,soda,sodas,also," +
+"load,road,roads,broad,broads,dollar,dollars,collar,collars,cellar,cellars,stellar,install,installs," +
+"sun,run,runs,sun,suns,nun,nuns,nus,urn,urns,rue,rues,use,uses,user,users,sure,sureness,rural,rurals," +
+"sunset,sunsets,sunset,sunrise,sunrises,stress,stresses,results,result,lustre,lustres," +
+"tree,trees,free,frees,freer,freest,street,streets,steer,steers,reset,resets,retest,retests,tester,testers," +
+"test,tests,text,texts,next,exit,exits,exist,exists,extra,extras,expert,experts,expect,expects,except," +
+"play,plays,player,players,display,displays,replay,replays,layer,layers,payer,payers,pray,prays,prayer," +
+"prayers,spray,sprays,parsley,parsleys,partly,party,parties,apply,applies,reapply,supply,supplies,simply," +
+"imply,implies,reply,replies,family,families,early,earlier,really,rally,rallies,ally,allies,alley,alleys," +
+"happy,happily,apply,pappy,peppy,poppy,puppy,puppies,supply,apple,apples,pale,pales,leap,leaps,plea,pleas," +
+"please,pleases,appeal,appeals,people,peoples,pepper,peppers,paper,papers,upper,uppers,supper,suppers," +
+"map,maps,amp,amps,lamp,lamps,camp,camps,clamp,clamps,stamp,stamps,swamp,swamps,palm,palms,plasm,plasma," +
+"sample,samples,example,examples,temple,temples,simple,simpler,maple,maples,staple,staples,apple,ample," +
+"game,games,gate,gates,stage,stages,page,pages,gauge,gauges,mage,mages,image,images,manage,manages," +
+"manager,managers,damage,damages,engage,engages,garage,garages,baggage,baggages,luggage,language,languages," +
+"village,villages,massage,massages,message,messages,passage,passages,package,packages,storage,storages," +
+"stone,stones,tones,tone,notes,note,ones,cone,cones,bone,bones,zone,zones,hone,hones,phone,phones," +
+"alone,clone,clones,atone,atones,stone,stoned,stones,tonnes,tenor,tenors,senior,seniors,minor," +
+"minors,major,majors,donor,donors,honor,honors,sonar,sonars,reason,reasons,season,seasons,person,persons," +
+"lesson,lessons,session,sessions,mission,missions,passion,passions,pension,pensions,tension,tensions," +
+"version,versions,prison,prisons,poison,poisons,season,seasoned,seasons,reason,reasoned,reasons").split(",");
+const DICT = new Set(WORDS.map(w => w.trim().toLowerCase()).filter(w => w.length >= 3));
+
+/* Racks: each is a 7-letter multiset rich in real sub-words */
+const RACKS = [
+  "AELNRST", "AEINRST", "AEGILNR", "ADEINRS", "AEOPRST",
+  "AEILMNS", "ADEILRS", "AEGINRS", "AEILNST", "ADEINRT"
+];
+const LETTER_SCORE = {A:1,E:1,I:1,O:1,U:1,L:1,N:1,R:1,S:1,T:1,D:2,G:2,B:3,C:3,M:3,P:3,F:4,H:4,V:4,W:4,Y:4,K:5,J:8,X:8,Q:10,Z:10};
+
+let rack = [], current = [], usedIdx = [], found = new Set(), possible = [];
+let score = 0, streak = 0, comboReady = false, hints = 3, timeLeft = 120, timer = null, playing = false;
+
+const $ = id => document.getElementById(id);
+const rackEl = $("rack"), curEl = $("current"), msgEl = $("msg"), foundEl = $("found");
+
+function canForm(word, letters){
+  const pool = {};
+  letters.forEach(l => pool[l] = (pool[l]||0)+1);
+  for (const ch of word.toUpperCase()){
+    if (!pool[ch]) return false;
+    pool[ch]--;
+  }
+  return true;
+}
+function computePossible(){
+  possible = [...DICT].filter(w => canForm(w, rack)).sort((a,b)=> b.length-a.length || a.localeCompare(b));
+}
+function pointsFor(word){
+  return (word.length - 2) * 10;
+}
+function renderRack(){
+  rackEl.innerHTML = "";
+  rack.forEach((l, i) => {
+    const b = document.createElement("button");
+    b.className = "tile" + (usedIdx.includes(i) ? " used" : "");
+    b.innerHTML = l + "<small>" + (LETTER_SCORE[l]||1) + "</small>";
+    b.onclick = () => pick(i);
+    rackEl.appendChild(b);
+  });
+}
+function renderCurrent(){
+  curEl.innerHTML = "";
+  if (!current.length){
+    curEl.innerHTML = '<span class="ph">Tap tiles or type… build a word of 3+ letters</span>';
+    return;
+  }
+  current.forEach(l => {
+    const s = document.createElement("span");
+    s.className = "mini"; s.textContent = l;
+    curEl.appendChild(s);
+  });
+}
+function setMsg(text, cls){
+  msgEl.textContent = text;
+  msgEl.className = cls || "";
+}
+function renderFound(){
+  foundEl.innerHTML = "";
+  [...found].sort((a,b)=> b.length-a.length || a.localeCompare(b)).forEach(w => {
+    const c = document.createElement("span");
+    c.className = "chip";
+    c.innerHTML = w.toUpperCase() + "<b>+" + pointsFor(w) + "</b>";
+    foundEl.appendChild(c);
+  });
+  $("foundN").textContent = found.size;
+  $("totalN").textContent = possible.length;
+}
+function pick(i){
+  if (!playing || usedIdx.includes(i)) return;
+  usedIdx.push(i); current.push(rack[i]);
+  renderRack(); renderCurrent();
+}
+function clearCurrent(){
+  current = []; usedIdx = [];
+  renderRack(); renderCurrent();
+}
+function backspace(){
+  if (!current.length) return;
+  current.pop(); usedIdx.pop();
+  renderRack(); renderCurrent();
+}
+function shuffle(){
+  for (let i = rack.length-1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [rack[i], rack[j]] = [rack[j], rack[i]];
+  }
+  clearCurrent(); renderRack();
+}
+function submit(){
+  if (!playing) return;
+  const word = current.join("").toLowerCase();
+  if (word.length < 3){ setMsg("Too short — words need 3+ letters.", "bad"); shake(); return; }
+  if (found.has(word)){ setMsg("Already forged that one!", "info"); clearCurrent(); return; }
+  if (!DICT.has(word)){ setMsg("“" + word.toUpperCase() + "” isn't in the word list.", "bad"); streak = 0; comboReady = false; updateCombo(); shake(); clearCurrent(); return; }
+  let pts = pointsFor(word);
+  if (comboReady){ pts *= 2; comboReady = false; }
+  score += pts; streak++;
+  if (streak % 3 === 0) comboReady = true;
+  found.add(word);
+  setMsg("✔ " + word.toUpperCase() + "  +" + pts + " pts!", "good");
+  $("score").textContent = score;
+  updateCombo(); renderFound(); clearCurrent();
+  if (found.size === possible.length) endGame(true);
+}
+function updateCombo(){
+  $("combo").textContent = !playing ? "" :
+    comboReady ? "🔥 COMBO READY — next word scores DOUBLE!" :
+    streak > 0 ? "Streak: " + streak + " in a row" : "";
+  $("streakNote").textContent = possible.length ? Math.round(found.size/possible.length*100) + "% of all words" : "";
+}
+function shake(){
+  curEl.classList.remove("shake"); void curEl.offsetWidth; curEl.classList.add("shake");
+}
+function hint(){
+  if (!playing || hints <= 0) return;
+  const remaining = possible.filter(w => !found.has(w));
+  if (!remaining.length) return;
+  const w = remaining[Math.floor(Math.random()*remaining.length)];
+  hints--;
+  $("hintBtn").textContent = "💡 Hint (" + hints + ")";
+  if (hints === 0) $("hintBtn").disabled = true;
+  const show = Math.min(2, w.length - 1);
+  setMsg("Hint: a " + w.length + "-letter word starts with “" + w.slice(0, show).toUpperCase() + "…”", "info");
+}
+function fmt(s){ return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
+function tick(){
+  timeLeft--;
+  $("clock").textContent = fmt(timeLeft);
+  $("timeBar").style.width = (timeLeft/120*100) + "%";
+  if (timeLeft <= 20) $("timeBar").classList.add("low");
+  if (timeLeft <= 0) endGame(false);
+}
+function endGame(allFound){
+  if (!playing) return;
+  playing = false;
+  clearInterval(timer);
+  $("playPanel").style.display = "none";
+  const over = $("over"); over.style.display = "block";
+  $("finalScore").textContent = score + " pts";
+  const pct = possible.length ? found.size/possible.length : 0;
+  $("finalRate").textContent = allFound ? "🏆 PERFECT — you forged every single word!" :
+    pct >= .6 ? "🌟 Wordsmith! You found " + found.size + " of " + possible.length + " words." :
+    pct >= .35 ? "👍 Solid forging — " + found.size + " of " + possible.length + " words." :
+    "🔥 Warm-up done — " + found.size + " of " + possible.length + ". The forge rewards another run!";
+  $("finalWords").textContent = "Best word: " + ([...found].sort((a,b)=>b.length-a.length)[0] || "—").toUpperCase();
+  const missed = possible.filter(w => !found.has(w)).slice(0, 40);
+  $("missed").innerHTML = missed.length ? "<b>Some words still in the forge:</b> " + missed.map(w=>w.toUpperCase()).join(" · ") : "";
+}
+function newGame(){
+  clearInterval(timer);
+  rack = RACKS[Math.floor(Math.random()*RACKS.length)].split("");
+  for (let i = rack.length-1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [rack[i], rack[j]] = [rack[j], rack[i]];
+  }
+  current = []; usedIdx = []; found = new Set();
+  score = 0; streak = 0; comboReady = false; hints = 3; timeLeft = 120; playing = true;
+  computePossible();
+  $("score").textContent = "0";
+  $("clock").textContent = "2:00";
+  $("timeBar").style.width = "100%";
+  $("timeBar").classList.remove("low");
+  $("hintBtn").textContent = "💡 Hint (3)"; $("hintBtn").disabled = false;
+  $("over").style.display = "none";
+  $("playPanel").style.display = "block";
+  setMsg("Forge! Find as many words as you can.", "info");
+  renderRack(); renderCurrent(); renderFound(); updateCombo();
+  timer = setInterval(tick, 1000);
+}
+
+$("submitBtn").onclick = submit;
+$("clearBtn").onclick = clearCurrent;
+$("shuffleBtn").onclick = () => { if (playing) shuffle(); };
+$("hintBtn").onclick = hint;
+$("newBtn").onclick = newGame;
+$("againBtn").onclick = newGame;
+
+document.addEventListener("keydown", e => {
+  if (!playing) return;
+  if (e.key === "Enter"){ e.preventDefault(); submit(); }
+  else if (e.key === "Backspace"){ e.preventDefault(); backspace(); }
+  else if (e.key === " "){ e.preventDefault(); shuffle(); }
+  else if (/^[a-zA-Z]$/.test(e.key)){
+    const l = e.key.toUpperCase();
+    const idx = rack.findIndex((r, i) => r === l && !usedIdx.includes(i));
+    if (idx >= 0) pick(idx);
+  }
+});
+
+
+/* ---- Screenshot modes (used by shots.json: ?shot=start|play|end&seed=1) ---- */
+const SHOT = new URLSearchParams(location.search).get("shot");
+if (SHOT) {
+  rack = "AELNRST".split("");
+  computePossible();
+  clearInterval(timer);
+  if (SHOT === "start") {
+    playing = false; timeLeft = 120;
+    $("clock").textContent = "2:00"; $("timeBar").style.width = "100%";
+    setMsg("Forge! Find as many words as you can.", "info");
+  } else if (SHOT === "play" || SHOT === "end") {
+    ["alert","learn","steal","tears"].forEach(w => found.add(w));
+    score = 120; streak = 4; timeLeft = 47; playing = SHOT === "play";
+    $("score").textContent = score;
+    $("clock").textContent = "0:47"; $("timeBar").style.width = "39%";
+    current = ["S","T","A","R"]; usedIdx = [5,6,0,3];
+    setMsg("✔ TEARS  +30 pts!", "good");
+    renderFound(); updateCombo();
+    if (SHOT === "end") { playing = false; timeLeft = 0; endGame(false); }
+  }
+  renderRack(); renderCurrent(); renderFound();
+} else {
+  newGame();
+}
+</script>
+</body>
+</html>
