@@ -1,5 +1,11 @@
 # WordForge Sprint 🔥
 
+[![make.fun bounty](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+![rank](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/liubigshuai01-boop/wordforge-sprint/rank.svg)
+![reward](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/liubigshuai01-boop/wordforge-sprint/reward.svg)
+
+Submitted to the make.fun bounty: [Build a Word Game People Want to Play](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+
 A fast word game people actually want to play: **7 letters, 120 seconds — forge as many real English words as you can.**
 
 ## The game
